@@ -1,0 +1,180 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Relectura · Lector en castellano</title><script>try{const saved=localStorage.getItem("relectura-theme");document.documentElement.dataset.theme=saved==="dark"||saved!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}catch{document.documentElement.dataset.theme=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}</script><style>*{box-sizing:border-box}body{margin:0;background:#f5f3eb;color:#252d28;font:16px/1.5 "DM Sans",system-ui,sans-serif}header{max-width:1080px;margin:auto;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #c9ccc0;padding:23px 18px}.brand{font: bold 26px Georgia}.wave{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;color:#edf3cc;background:#31563b;margin-right:7px}.lang,.fine,#hint,#status{font-size:14px;color:#53624f}main{max-width:900px;margin:auto;padding:30px 20px 70px}h1,h2{font-family:Georgia,serif;font-weight:normal;letter-spacing:-.04em}h1{font-size:clamp(44px,7vw,78px);line-height:1.08;margin:15px 0 24px}h1 span{color:#69823f}h2{font-size:36px;margin:36px 0 0}.paper{background:#fffef8;border:1px solid #ced1c3;border-radius:16px;padding:clamp(18px,4vw,32px)}label{font-weight:650;display:block;margin-bottom:9px;font-size:14px}textarea,select,input,button{font:inherit;color:inherit}textarea{width:100%;min-height:165px;background:#f9f9f2;border:1px solid #c9cdbc;padding:16px;border-radius:9px;font:20px/1.55 Georgia}.settings,.actions,#presets{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.settings{gap:24px;margin:19px 0}.settings>div{flex:1;min-width:215px}button,select,input{background:#fffef9;border:1px solid #bdc3b3;border-radius:7px;padding:8px 12px}button{cursor:pointer}button:hover{border-color:#456443}button.active,#read{background:#30573b;color:white}#read{padding:11px 28px;font-weight:650}input{width:72px}select{width:100%}.fine{margin:4px 0 14px}#hint:empty{display:none}.entry{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0;border-top:1px solid #c9ccc0}.entry p{margin:0;overflow-wrap:anywhere}.entry small{color:#58654f}.entry button{flex-shrink:0}.empty{padding:22px 0;border-top:1px solid #c9ccc0;color:#61705a}[hidden]{display:none!important}
+#theme{width:44px;height:44px;padding:0;border-radius:50%;font:26px/1 system-ui}
+.entry-actions{display:flex;gap:8px;flex-wrap:wrap}.entry-text{display:block;background:transparent;border:0;padding:2px 0;text-align:left;overflow-wrap:anywhere}.entry-text:hover{text-decoration:underline}.entry>div:first-child{min-width:0;flex:1}#history-note{font-size:14px}
+:root[data-theme=dark]{color-scheme:dark}
+[data-theme=dark] body{background:#18211c;color:#ecede4}
+[data-theme=dark] .paper{background:#212b24;border-color:#465347}
+[data-theme=dark] textarea{background:#19231c;border-color:#596759}
+[data-theme=dark] button,[data-theme=dark] select,[data-theme=dark] input{background:#29362c;border-color:#5c6d5c}
+[data-theme=dark] button.active,[data-theme=dark] #read{background:#b6d5a3;color:#182719}
+[data-theme=dark] .entry-text{background:transparent}
+[data-theme=dark] header,[data-theme=dark] .entry,[data-theme=dark] .empty{border-color:#48564b}
+[data-theme=dark] .fine,[data-theme=dark] .entry small,[data-theme=dark] .empty,[data-theme=dark] #hint,[data-theme=dark] #status{color:#bcc9b6}
+[data-theme=dark] h1 span{color:#a9c68b}
+@media(max-width:520px){.entry{align-items:flex-start;flex-direction:column}}
+</style><body><header><div class="brand"><span class="wave">▥</span> Relectura</div><button id="theme" type="button" aria-label="Cambiar tema">☾</button></header><main><h1>Lector de textos<span>.</span></h1><p class="fine">Demostración: inteligencia artificial desactivada. La voz local del navegador puede estar disponible según el dispositivo.</p><section class="paper"><label for="input">Texto para escuchar</label><textarea id="input" placeholder="Escribe o pega aquí tu texto…" spellcheck="true"></textarea><div class="settings"><div><label for="engine">Motor de voz</label><select id="engine"><option value="local">Voz local · Edge / navegador</option></select></div><div><label for="times">Repeticiones</label><div id="presets"><button>1</button><button>2</button><button>5</button><button>10</button><input id="times" aria-label="Número de repeticiones" type="number" min="1" step="1" value="1"></div></div></div><p id="hint"></p><div class="actions"><button id="read">▶　Leer</button><button hidden id="pause" type="button" aria-pressed="false">Pausar</button><button hidden id="stop">Detener</button><span id="status" role="status"></span></div></section><section><h2>Historial</h2><p class="fine">Textos y grabaciones guardados en este navegador.</p><div id="history"></div><span id="history-note" role="status"></span></section></main><script type="module">const $=id=>document.getElementById(id);
+const engines={google:'Google',local:'Voz local'};
+function setTheme(dark){
+  document.documentElement.dataset.theme=dark?'dark':'light';
+  const button=$('theme');
+  button.textContent=dark?'☀':'☾';
+  button.title=dark?'Cambiar a tema claro':'Cambiar a tema oscuro';
+  button.setAttribute('aria-label',button.title);
+}
+let savedTheme;
+try{savedTheme=localStorage.getItem('relectura-theme');}catch{}
+const systemTheme=matchMedia('(prefers-color-scheme: dark)');
+setTheme(savedTheme==='dark'||savedTheme!=='light'&&systemTheme.matches);
+systemTheme.addEventListener('change',event=>{if(!savedTheme)setTheme(event.matches);});
+$('theme').onclick=()=>{
+  setTheme(document.documentElement.dataset.theme!=='dark');
+  savedTheme=document.documentElement.dataset.theme;
+  try{localStorage.setItem('relectura-theme',savedTheme);}catch{}
+};
+const db=new Promise((resolve,reject)=>{
+  const req=indexedDB.open('relectura',1);
+  req.onupgradeneeded=()=>req.result.createObjectStore('lecturas',{keyPath:'id'});
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(Error('No hay acceso al historial de este navegador.'));
+});
+async function store(method,arg){
+  const database=await db;
+  return new Promise((resolve,reject)=>{
+    const tx=database.transaction('lecturas',(method==='put'||method==='delete')?'readwrite':'readonly');
+    const request=tx.objectStore('lecturas')[method](arg);
+    tx.oncomplete=()=>resolve(request.result);
+    tx.onabort=tx.onerror=()=>reject(Error('No se pudo acceder al historial. Comprueba el espacio disponible.'));
+  });
+}
+let active=null;
+const localVoice=()=>window.speechSynthesis?.getVoices().find(v=>v.localService && v.lang.replace('_','-').toLowerCase()==='es-es');
+function hint(){
+  $('hint').textContent=$('engine').value!=='local'?'':localVoice()?'La voz local vuelve a leer el texto en cada reproducción.':'Este dispositivo no ofrece una voz local de español de España.';
+}
+window.speechSynthesis?.addEventListener('voiceschanged',hint);
+$('engine').onchange=hint;
+function presets(){for(const b of $('presets').querySelectorAll('button')){const selected=b.textContent===$('times').value;b.classList.toggle('active',selected);b.setAttribute('aria-pressed',selected);}}
+$('presets').onclick=e=>{if(e.target.tagName==='BUTTON'){$('times').value=e.target.textContent;presets();}};
+$('times').oninput=presets;presets();
+async function history(){
+  const list=(await store('getAll')).sort((a,b)=>b.date-a.date);
+  $('history').replaceChildren();
+  if(!list.length){const el=document.createElement('p');el.className='empty';el.textContent='Aquí aparecerán los textos que leas.';$('history').append(el);}
+  for(const row of list){
+    const el=document.createElement('div'),desc=document.createElement('div');
+    const title=document.createElement('button'),small=document.createElement('small');
+    const actions=document.createElement('div'),listen=document.createElement('button'),remove=document.createElement('button');
+    el.className='entry'; actions.className='entry-actions'; title.className='entry-text';
+    title.textContent=row.text.length>130?row.text.slice(0,130)+'…':row.text;
+    small.textContent=(engines[row.engine] || 'Grabación guardada')+' · '+new Date(row.date).toLocaleDateString('es-ES');
+    const loadText=()=>{
+      $('input').value=row.text;
+      $('engine').value='local';
+      hint(); $('input').focus();
+    };
+    title.onclick=loadText;
+    listen.textContent='▶ Escuchar';
+    listen.onclick=()=>{loadText();read(row);};
+    remove.textContent='Borrar';
+    remove.onclick=async()=>{
+      try{
+        await store('delete',row.id);
+        await history();
+        $('history-note').textContent='Texto borrado.';
+      }catch(e){$('history-note').textContent=e.message;}
+    };
+    desc.append(title,small);actions.append(listen,remove);el.append(desc,actions);$('history').append(el);
+  }
+}
+let playback=null;
+function resetPause(){
+  $('pause').hidden=true;
+  $('pause').textContent='Pausar';
+  $('pause').setAttribute('aria-pressed','false');
+}
+function stop(){
+  active?.abort();active=null;
+  window.speechSynthesis?.cancel();
+  window.speechSynthesis?.resume();
+  playback=null;resetPause();$('stop').hidden=true;
+}
+$('stop').onclick=()=>{stop();$('status').textContent='Lectura detenida.';};
+$('pause').onclick=()=>playback?.toggle();
+function play(blob,signal,voice,text){
+  return new Promise((resolve,reject)=>{
+    const url=blob && URL.createObjectURL(blob);
+    const item=blob?new Audio(url):new SpeechSynthesisUtterance(text);
+    let paused=false,finished=false;
+    const status=$('status').textContent;
+    const controls={toggle(){
+      if(finished||signal.aborted)return;
+      paused=!paused;
+      $('pause').textContent=paused?'Continuar':'Pausar';
+      $('pause').setAttribute('aria-pressed',String(paused));
+      $('status').textContent=paused?'Lectura en pausa.':status;
+      if(blob){
+        if(paused)item.pause();
+        else item.play().catch(e=>end(reject,e));
+      }else if(paused)window.speechSynthesis.pause();
+      else window.speechSynthesis.resume();
+    }};
+    const end=(fn,arg)=>{
+      if(finished)return;
+      finished=true;
+      signal.removeEventListener('abort',abort);
+      if(playback===controls){playback=null;resetPause();}
+      if(url)URL.revokeObjectURL(url);
+      fn(arg);
+    };
+    const abort=()=>{
+      if(blob)item.pause();else window.speechSynthesis.cancel();
+      end(reject,Error('Detenido'));
+    };
+    if(signal.aborted){end(reject,Error('Detenido'));return;}
+    signal.addEventListener('abort',abort,{once:true});
+    item.onerror=()=>end(reject,Error('No se pudo reproducir el audio. Pulsa Leer para reintentarlo.'));
+    playback=controls;
+    $('pause').hidden=false;
+    if(blob){item.onended=()=>end(resolve);item.play().catch(e=>end(reject,e));}
+    else{item.voice=voice;item.lang='es-ES';item.onend=()=>end(resolve);window.speechSynthesis.resume();window.speechSynthesis.speak(item);}
+  });
+}
+function chunks(text){
+  const result=[];let part='';
+  for(const token of text.match(/\S+\s*|\s+/gu)||[]){
+    if(part.length+token.length>1100 && part){result.push(part);part='';}
+    for(const c of token){part+=c;if(part.length>=1100){result.push(part);part='';}}
+  }
+  if(part)result.push(part);
+  return result;
+}
+async function read(savedRow){
+  stop();
+  const text=$('input').value.trim(), engine='local',n=Number($('times').value);
+  if(!text){$('status').textContent='Escribe o pega un texto.';$('input').focus();return;}
+  if(!Number.isSafeInteger(n)||n<1){$('status').textContent='Elige un número entero mayor que cero.';return;}
+  const voice=engine==='local' && localVoice();
+  if(engine==='local'&&!voice){hint();$('status').textContent='Elige otro motor para escuchar.';return;}
+  const controller=active=new AbortController(),signal=controller.signal;
+  $('stop').hidden=false;
+  try{
+    const id=engine+'|'+text;
+    let row=savedRow || await store('get',id);
+    if(!row){
+      const parts=[];
+      // Servidor de voz desactivado en la demostración.
+      signal.throwIfAborted();
+      row={id,text,engine,parts,date:Date.now()};await store('put',row);await history();
+    }
+    for(let i=1;i<=n;i++){
+      signal.throwIfAborted();$('status').textContent='Reproducción '+i+' de '+n;
+      if(engine==='local')for(const chunk of chunks(text)){signal.throwIfAborted();await play(null,signal,voice,chunk);}
+      else for(const part of row.parts){signal.throwIfAborted();await play(part,signal);}
+    }
+    if(!signal.aborted)$('status').textContent='Lectura terminada.';
+  }catch(e){if(!signal.aborted)$('status').textContent=e.message;}
+  finally{if(active===controller){active=null;resetPause();$('stop').hidden=true;}}
+}
+$('read').onclick=()=>read();
+history().catch(e=>{$('status').textContent=e.message;});
+</script></body></html>
